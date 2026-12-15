@@ -111,7 +111,7 @@
     document.getElementById('summary').innerHTML = series.map(s => {
 	  const title = s.listName || s.name;
       const rows = [...s.data].reverse().map(d => `<tr><td>${d.date}</td><td>${money(d.amount)}</td></tr>`).join('');
-      return `<article class="stat"><div class="stat-title"><i class="dot" style="--color:${s.color}"></i>${title}列表<span class="record-count">${s.data.length} 条记录</span></div>${s.data.length ? `<table class="records" aria-label="${title}历史记录"><thead><tr><th scope="col">日期（最新在前）</th><th scope="col">金额（元）</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="empty">暂无记录</p>'}</article>`;
+      return `<article class="stat"><div class="stat-title"><i class="dot" style="--color:${s.color}"></i>${title}列表<span class="record-count">${s.data.length} 条记录</span></div>${s.data.length ? `<table class="records" aria-label="${title}历史记录"><thead><tr><th scope="col">日期</th><th scope="col">金额（元）</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="empty">暂无记录</p>'}</article>`;
     }).join('');
 
     function element(tag, attrs, parent = svg) {
