@@ -68,7 +68,7 @@
         <svg id="plot" role="img" aria-label="资产、备用金、领退休金前的月份数与退休前每月可消费金额走势图"></svg>
         <div class="tooltip" id="tooltip" hidden></div>
       </div>
-      <div class="footnote">左轴：金额（万元），每月可消费金额以万元/月显示；右轴：领退休金前的月份数（月）。固定于 2037 年 12 月领取退休金，按资产记录的年月计算剩余月份，不计日号，当月及之后为 0。退休前每月可消费金额＝资产÷剩余月份数，月份数为 0 时不绘制该消费金额数据点。将鼠标移至数据点或轻触图表可查看具体数值；键盘 Tab 可选中数据点。</div>
+      <div class="footnote">左轴共用刻度：金额（万元）与领退休金前的月份数（月），每月可消费金额以万元/月显示。固定于 2037 年 12 月领取退休金，按资产记录的年月计算剩余月份，不计日号，当月及之后为 0。退休前每月可消费金额＝资产÷剩余月份数，月份数为 0 时不绘制该消费金额数据点。将鼠标移至数据点或轻触图表可查看具体数值；键盘 Tab 可选中数据点。</div>
     </section>
   </main>
   <script>
@@ -149,26 +149,20 @@
       svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
       // element('desc', { id: 'chart-description' }).textContent = '横轴为日期，纵轴为人民币金额。' + series.map(s => s.name + '：' + s.data.map(d => `${d.date}，${money(d.amount)}元`).join('；')).join('。');
       if (!all.length) return;
-      const margin = { left: width < 500 ? 48 : 60, right: width < 500 ? 48 : 60, top: 32, bottom: 66 };
+      const margin = { left: width < 500 ? 48 : 60, right: 20, top: 48, bottom: 66 };
       const innerWidth = width - margin.left - margin.right;
       const innerHeight = height - margin.top - margin.bottom;
       const first = timestamp(dates[0]), last = timestamp(dates.at(-1));
-      const maximum = Math.max(...all.map(d => d.amount), ...monthlySpendingSeries.data.map(d => d.amount), 1);
+      const maximum = Math.max(...all.map(d => d.amount), ...monthlySpendingSeries.data.map(d => d.amount), ...retirementSeries.data.map(d => d.amount * 10000), 1);
       const roughStep = maximum / 4;
       const power = 10 ** Math.floor(Math.log10(roughStep));
       const step = [1, 2, 2.5, 5, 10].map(n => n * power).find(n => n >= roughStep);
       const ceiling = Math.ceil(maximum / step) * step;
       const x = date => margin.left + (last === first ? innerWidth / 2 : (timestamp(date) - first) / (last - first) * innerWidth);
       const y = amount => margin.top + innerHeight * (1 - amount / ceiling);
-      const monthsCeiling = Math.max(1, ...retirementSeries.data.map(d => d.amount));
-      const yMonths = months => margin.top + innerHeight * (1 - months / monthsCeiling);
-      const pointY = (s, value) => s.unit === '月' ? yMonths(value) : y(value);
+      const pointY = (s, value) => y(s.unit === '月' ? value * 10000 : value);
       label('金额（万元）', margin.left, 15);
-      label('月数（月）', width - margin.right, 15, { 'text-anchor': 'end', fill: retirementSeries.color });
-      for (let i = 0; i <= 4; i++) {
-        const value = Math.round(monthsCeiling * i / 4);
-        label(value, width - margin.right + 10, yMonths(value) + 4, { fill: retirementSeries.color });
-      }
+      label('领退休金前的月份数（月）', margin.left, 32, { fill: retirementSeries.color });
       for (let value = 0; value <= ceiling + step / 100; value += step) {
         element('line', { x1: margin.left, x2: width - margin.right, y1: y(value), y2: y(value), stroke: '#edf1f6', 'stroke-dasharray': value === 0 ? 'none' : '4 5' });
         label(Number((value / 10000).toFixed(4)).toLocaleString('zh-CN'), margin.left - 12, y(value) + 4, { 'text-anchor': 'end' });
