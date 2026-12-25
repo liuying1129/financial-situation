@@ -16,7 +16,7 @@
     .eyebrow { color: #64748b; font-size: 12px; letter-spacing: 3px; margin-bottom: 12px; }
     h1 { margin: 0; font-size: clamp(26px, 4vw, 36px); font-weight: 650; letter-spacing: -1px; }
     .subtitle { color: #64748b; font-size: 14px; line-height: 1.8; margin: 12px 0 28px; }
-    .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 24px; align-items: start; }
+    .summary { display: grid; grid-template-columns: 1fr; gap: 18px; margin-bottom: 24px; align-items: start; }
     .stat { background: white; padding: 24px; border: 1px solid #e5eaf1; border-radius: 16px; }
     .stat-title { display: flex; align-items: center; gap: 9px; font-size: 14px; color: #64748b; }
     .dot { width: 9px; height: 9px; background: var(--color); border-radius: 50%; display: inline-block; flex-shrink: 0; }
@@ -35,6 +35,9 @@
     .legend { display: flex; flex-wrap: wrap; gap: 20px; color: #475569; font-size: 13px; }
     .legend span { display: flex; gap: 8px; align-items: center; }
     .chart { position: relative; margin-top: 18px; }
+    .reserve-note { width: fit-content; max-width: 100%; margin: 0 0 16px auto; padding: 12px 16px; border-radius: 10px; background: #effaf6; color: #137c68; font-size: 13px; line-height: 1.8; }
+    .reserve-note strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+    .reserve-note small { display: block; color: #64748b; }
     svg { width: 100%; height: 430px; display: block; overflow: visible; touch-action: pan-y; }
     svg text { font-family: inherit; }
     .tooltip { position: absolute; pointer-events: none; background: #172333; color: white; border-radius: 10px; padding: 13px 16px; font-size: 13px; box-shadow: 0 6px 24px #0f172a25; min-width: 174px; z-index: 2; }
@@ -58,22 +61,24 @@
     <div class="eyebrow">FINANCIAL OVERVIEW</div>
     <h1>资产与备用金</h1>
     <p class="subtitle">记录每一次积累，看见资金的变化。<br><span id="date-range"></span></p>
-    <section class="summary" id="summary" aria-label="资产与备用金记录列表"></section>
+    <section class="summary" id="summary" aria-label="资产记录列表"></section>
     <section class="panel" aria-label="资产与备用金趋势图">
       <div class="panel-head">
         <h2>金额走势</h2>
-        <div class="legend"><span><i class="dot" style="--color:#4f6bed"></i>资产</span><span><i class="dot" style="--color:#13a38b"></i>备用金</span><span><i class="dot" style="--color:#a855f7"></i>领退休金前的月份数</span><span><i class="dot" style="--color:#e76f51"></i>退休前每月可消费金额</span></div>
+        <div class="legend"><span><i class="dot" style="--color:#4f6bed"></i>资产</span><span><i class="dot" style="--color:#a855f7"></i>领退休金前的月份数</span><span><i class="dot" style="--color:#e76f51"></i>退休前每月可消费金额</span></div>
       </div>
       <div class="chart" id="chart">
-        <svg id="plot" role="img" aria-label="资产、备用金、领退休金前的月份数与退休前每月可消费金额走势图"></svg>
+        <div class="reserve-note" id="reserve-note"></div>
+        <svg id="plot" role="img" aria-label="资产、领退休金前的月份数与退休前每月可消费金额走势图"></svg>
         <div class="tooltip" id="tooltip" hidden></div>
       </div>
       <div class="footnote">左轴共用刻度：金额（万元）与领退休金前的月数，每月可消费金额以万元/月显示。退休前每月可消费金额＝资产÷剩余月份数，月份数为 0 时不绘制该消费金额数据点。将鼠标移至数据点或轻触图表可查看具体数值；键盘 Tab 可选中数据点。</div>
     </section>
   </main>
   <script>
-    // ===== 数据维护区：以后只需修改下面两组数据，刷新网页即可。 =====
+    // ===== 数据维护区：以后只需修改资产数据和退休前开支常量，刷新网页即可。 =====
     // 日期格式为 YYYY-MM-DD，金额单位为人民币元；可直接追加记录，日期会自动排序。
+    const RETIREMENT_EXPENSE = 996195; // 退休前开支（元），可自行修改。
     const assets = [
       { date: '2025-10-20', amount: 2965884 }
       ,{ date: '2025-11-10', amount: 3013873 }
@@ -91,14 +96,12 @@
 	  ,{ date: '2026-11-24', amount: 3618125 }
 	  ,{ date: '2026-12-25', amount: 3618094 }
     ];
-    const reserves = [
-      { date: '2026-12-25', amount: 2628532 }
-    ];
     // ===== 数据维护区结束；下方负责绘图，无需修改。 =====
 
+    const latestAsset = assets.reduce((latest, record) => !latest || record.date >= latest.date ? record : latest, null);
+    const reserves = latestAsset ? [{ date: latestAsset.date, amount: latestAsset.amount - RETIREMENT_EXPENSE }] : [];
     const series = [
-      { name: '资产', color: '#4f6bed', data: assets },
-      { name: '备用金', color: '#13a38b', data: reserves, listName: '备用金(资产-开支)' }
+      { name: '资产', color: '#4f6bed', data: assets }
     ];
     const timestamp = date => Date.parse(date + 'T00:00:00Z');
     const money = value => value.toLocaleString('zh-CN');
@@ -117,7 +120,7 @@
       data: assets.filter(d => monthsUntilRetirement(d.date) > 0)
         .map(d => ({ date: d.date, amount: d.amount / monthsUntilRetirement(d.date) }))
     };
-    const chartSeries = [...series, retirementSeries, monthlySpendingSeries];
+    const chartSeries = [series[0], retirementSeries, monthlySpendingSeries];
     const formatValue = (s, value) => s === monthlySpendingSeries || s.unit === '元/月'
       ? value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
       : money(value);
@@ -126,6 +129,9 @@
     const chart = document.getElementById('chart');
     const svg = document.getElementById('plot');
     const tooltip = document.getElementById('tooltip');
+    document.getElementById('reserve-note').innerHTML = latestAsset
+      ? `备用金（元） <strong>${money(reserves[0].amount)}</strong><small>截至 ${latestAsset.date} · 最新资产 ${money(latestAsset.amount)} 元 − 退休前开支 ${money(RETIREMENT_EXPENSE)} 元</small>`
+      : '备用金（元）：暂无资产记录';
     document.getElementById('date-range').textContent = dates.length ? `${dates[0]} — ${dates.at(-1)}` : '暂无记录';
     document.getElementById('summary').innerHTML = series.map(s => {
 	  const title = s.listName || s.name;
@@ -177,14 +183,7 @@
 	  function show(date) {
 		  guide.setAttribute('x1', x(date)); guide.setAttribute('x2', x(date)); guide.setAttribute('visibility', 'visible');
 		  const matches = chartSeries.map(s => ({ ...s, point: s.data.find(d => d.date === date) })).filter(s => s.point);
-		  const assetPoint = matches.find(s => s.name === '资产');
-		  const reservePoint = matches.find(s => s.name === '备用金');
-		  let diffHtml = '';
-		  if (assetPoint && reservePoint) {
-			const diff = assetPoint.point.amount - reservePoint.point.amount;
-			diffHtml = `<div class="tooltip-row" style="border-top:1px solid #334155; padding-top:8px; margin-top:10px;"><i class="dot" style="--color:#f59e0b"></i>退休前开支<strong>${money(diff)} 元</strong></div>`;
-		  }
-		  tooltip.innerHTML = `<time>${date}</time>` + matches.map(s => `<div class="tooltip-row"><i class="dot" style="--color:${s.color}"></i>${s.name}<strong>${formatValue(s, s.point.amount)} ${s.unit || '元'}</strong></div>`).join('') + diffHtml;
+          tooltip.innerHTML = `<time>${date}</time>` + matches.map(s => `<div class="tooltip-row"><i class="dot" style="--color:${s.color}"></i>${s.name}<strong>${formatValue(s, s.point.amount)} ${s.unit || '元'}</strong></div>`).join('');
 		  tooltip.hidden = false;
 		  tooltip.style.left = Math.max(0, Math.min(x(date) + 16, width - tooltip.offsetWidth)) + 'px';
 		  tooltip.style.top = Math.max(20, Math.min(...matches.map(s => pointY(s, s.point.amount))) - tooltip.offsetHeight - 16) + 'px';
