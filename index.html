@@ -68,7 +68,7 @@
         <svg id="plot" role="img" aria-label="资产、备用金、领退休金前的月份数与退休前每月可消费金额走势图"></svg>
         <div class="tooltip" id="tooltip" hidden></div>
       </div>
-      <div class="footnote">左轴共用刻度：金额（万元）与领退休金前的月份数（月），每月可消费金额以万元/月显示。固定于 2037 年 12 月领取退休金，按资产记录的年月计算剩余月份，不计日号，当月及之后为 0。退休前每月可消费金额＝资产÷剩余月份数，月份数为 0 时不绘制该消费金额数据点。将鼠标移至数据点或轻触图表可查看具体数值；键盘 Tab 可选中数据点。</div>
+      <div class="footnote">左轴共用刻度：金额（万元）与领退休金前的月数，每月可消费金额以万元/月显示。退休前每月可消费金额＝资产÷剩余月份数，月份数为 0 时不绘制该消费金额数据点。将鼠标移至数据点或轻触图表可查看具体数值；键盘 Tab 可选中数据点。</div>
     </section>
   </main>
   <script>
@@ -104,6 +104,7 @@
     const money = value => value.toLocaleString('zh-CN');
     series.forEach(s => s.data.sort((a, b) => timestamp(a.date) - timestamp(b.date)));
     const monthsUntilRetirement = date => {
+	  // 60岁弹性提前退休，即2037年11月退休。退休的次月（12月）开始领取当月（12月）的退休金
       const [year, month] = date.split('-').map(Number);
       return Math.max(0, (2037 - year) * 12 + 12 - month);
     };
