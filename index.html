@@ -65,7 +65,7 @@
     <section class="panel" aria-label="资产与备用金趋势图">
       <div class="panel-head">
         <h2>金额走势</h2>
-        <div class="legend"><span><i class="dot" style="--color:#4f6bed"></i>资产</span><span><i class="dot" style="--color:#a855f7"></i>距退休月数</span><span><i class="dot" style="--color:#e76f51"></i>退休前每月可消费金额</span></div>
+        <div class="legend"><span><i class="dot" style="--color:#4f6bed"></i>资产</span><span><i class="dot" style="--color:#a855f7"></i>距退休月数</span><span><i class="dot" style="--color:#e76f51"></i>退休前月均可用额</span></div>
       </div>
       <div class="chart" id="chart">
         <div class="reserve-note" id="reserve-note"></div>
@@ -116,7 +116,7 @@
       data: assets.map(d => ({ date: d.date, amount: monthsUntilRetirement(d.date) }))
     };
     const monthlySpendingSeries = {
-      name: '退休前每月可消费金额', color: '#e76f51', unit: '元/月',
+      name: '退休前月均可用额', color: '#e76f51', unit: '元/月',
       data: assets.filter(d => monthsUntilRetirement(d.date) > 0)
         .map(d => ({ date: d.date, amount: d.amount / monthsUntilRetirement(d.date) }))
     };
