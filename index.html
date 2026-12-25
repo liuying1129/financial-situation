@@ -32,7 +32,7 @@
     .panel { background: white; border: 1px solid #e5eaf1; border-radius: 18px; padding: 28px 28px 16px; box-shadow: 0 8px 30px #1e293b04; }
     .panel-head { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
     h2 { font-size: 18px; font-weight: 600; margin: 0; }
-    .legend { display: flex; gap: 20px; color: #475569; font-size: 13px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 20px; color: #475569; font-size: 13px; }
     .legend span { display: flex; gap: 8px; align-items: center; }
     .chart { position: relative; margin-top: 18px; }
     svg { width: 100%; height: 430px; display: block; overflow: visible; touch-action: pan-y; }
@@ -62,13 +62,13 @@
     <section class="panel" aria-label="资产与备用金趋势图">
       <div class="panel-head">
         <h2>金额走势</h2>
-        <div class="legend"><span><i class="dot" style="--color:#4f6bed"></i>资产</span><span><i class="dot" style="--color:#13a38b"></i>备用金</span></div>
+        <div class="legend"><span><i class="dot" style="--color:#4f6bed"></i>资产</span><span><i class="dot" style="--color:#13a38b"></i>备用金</span><span><i class="dot" style="--color:#a855f7"></i>领退休金前的月份数</span><span><i class="dot" style="--color:#e76f51"></i>退休前每月可消费金额</span></div>
       </div>
       <div class="chart" id="chart">
-        <svg id="plot" role="img" aria-label="资产与备用金金额走势图"></svg>
+        <svg id="plot" role="img" aria-label="资产、备用金、领退休金前的月份数与退休前每月可消费金额走势图"></svg>
         <div class="tooltip" id="tooltip" hidden></div>
       </div>
-      <div class="footnote">金额单位：人民币元，纵轴以万元显示。将鼠标移至数据点或轻触图表可查看具体金额；键盘 Tab 可选中数据点。</div>
+      <div class="footnote">左轴：金额（万元），每月可消费金额以万元/月显示；右轴：领退休金前的月份数（月）。固定于 2037 年 12 月领取退休金，按资产记录的年月计算剩余月份，不计日号，当月及之后为 0。退休前每月可消费金额＝资产÷剩余月份数，月份数为 0 时不绘制该消费金额数据点。将鼠标移至数据点或轻触图表可查看具体数值；键盘 Tab 可选中数据点。</div>
     </section>
   </main>
   <script>
@@ -103,6 +103,23 @@
     const timestamp = date => Date.parse(date + 'T00:00:00Z');
     const money = value => value.toLocaleString('zh-CN');
     series.forEach(s => s.data.sort((a, b) => timestamp(a.date) - timestamp(b.date)));
+    const monthsUntilRetirement = date => {
+      const [year, month] = date.split('-').map(Number);
+      return Math.max(0, (2037 - year) * 12 + 12 - month);
+    };
+    const retirementSeries = {
+      name: '领退休金前的月份数', color: '#a855f7', unit: '月',
+      data: assets.map(d => ({ date: d.date, amount: monthsUntilRetirement(d.date) }))
+    };
+    const monthlySpendingSeries = {
+      name: '退休前每月可消费金额', color: '#e76f51', unit: '元/月',
+      data: assets.filter(d => monthsUntilRetirement(d.date) > 0)
+        .map(d => ({ date: d.date, amount: d.amount / monthsUntilRetirement(d.date) }))
+    };
+    const chartSeries = [...series, retirementSeries, monthlySpendingSeries];
+    const formatValue = (s, value) => s === monthlySpendingSeries || s.unit === '元/月'
+      ? value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      : money(value);
     const all = series.flatMap(s => s.data);
     const dates = [...new Set(all.map(d => d.date))].sort();
     const chart = document.getElementById('chart');
@@ -132,18 +149,26 @@
       svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
       // element('desc', { id: 'chart-description' }).textContent = '横轴为日期，纵轴为人民币金额。' + series.map(s => s.name + '：' + s.data.map(d => `${d.date}，${money(d.amount)}元`).join('；')).join('。');
       if (!all.length) return;
-      const margin = { left: width < 500 ? 48 : 60, right: 22, top: 32, bottom: 66 };
+      const margin = { left: width < 500 ? 48 : 60, right: width < 500 ? 48 : 60, top: 32, bottom: 66 };
       const innerWidth = width - margin.left - margin.right;
       const innerHeight = height - margin.top - margin.bottom;
       const first = timestamp(dates[0]), last = timestamp(dates.at(-1));
-      const maximum = Math.max(...all.map(d => d.amount), 1);
+      const maximum = Math.max(...all.map(d => d.amount), ...monthlySpendingSeries.data.map(d => d.amount), 1);
       const roughStep = maximum / 4;
       const power = 10 ** Math.floor(Math.log10(roughStep));
       const step = [1, 2, 2.5, 5, 10].map(n => n * power).find(n => n >= roughStep);
       const ceiling = Math.ceil(maximum / step) * step;
       const x = date => margin.left + (last === first ? innerWidth / 2 : (timestamp(date) - first) / (last - first) * innerWidth);
       const y = amount => margin.top + innerHeight * (1 - amount / ceiling);
+      const monthsCeiling = Math.max(1, ...retirementSeries.data.map(d => d.amount));
+      const yMonths = months => margin.top + innerHeight * (1 - months / monthsCeiling);
+      const pointY = (s, value) => s.unit === '月' ? yMonths(value) : y(value);
       label('金额（万元）', margin.left, 15);
+      label('月数（月）', width - margin.right, 15, { 'text-anchor': 'end', fill: retirementSeries.color });
+      for (let i = 0; i <= 4; i++) {
+        const value = Math.round(monthsCeiling * i / 4);
+        label(value, width - margin.right + 10, yMonths(value) + 4, { fill: retirementSeries.color });
+      }
       for (let value = 0; value <= ceiling + step / 100; value += step) {
         element('line', { x1: margin.left, x2: width - margin.right, y1: y(value), y2: y(value), stroke: '#edf1f6', 'stroke-dasharray': value === 0 ? 'none' : '4 5' });
         label(Number((value / 10000).toFixed(4)).toLocaleString('zh-CN'), margin.left - 12, y(value) + 4, { 'text-anchor': 'end' });
@@ -156,7 +181,7 @@
       function hide() { tooltip.hidden = true; guide.setAttribute('visibility', 'hidden'); }
 	  function show(date) {
 		  guide.setAttribute('x1', x(date)); guide.setAttribute('x2', x(date)); guide.setAttribute('visibility', 'visible');
-		  const matches = series.map(s => ({ ...s, point: s.data.find(d => d.date === date) })).filter(s => s.point);
+		  const matches = chartSeries.map(s => ({ ...s, point: s.data.find(d => d.date === date) })).filter(s => s.point);
 		  const assetPoint = matches.find(s => s.name === '资产');
 		  const reservePoint = matches.find(s => s.name === '备用金');
 		  let diffHtml = '';
@@ -164,16 +189,16 @@
 			const diff = assetPoint.point.amount - reservePoint.point.amount;
 			diffHtml = `<div class="tooltip-row" style="border-top:1px solid #334155; padding-top:8px; margin-top:10px;"><i class="dot" style="--color:#f59e0b"></i>退休前开支<strong>${money(diff)} 元</strong></div>`;
 		  }
-		  tooltip.innerHTML = `<time>${date}</time>` + matches.map(s => `<div class="tooltip-row"><i class="dot" style="--color:${s.color}"></i>${s.name}<strong>${money(s.point.amount)} 元</strong></div>`).join('') + diffHtml;
+		  tooltip.innerHTML = `<time>${date}</time>` + matches.map(s => `<div class="tooltip-row"><i class="dot" style="--color:${s.color}"></i>${s.name}<strong>${formatValue(s, s.point.amount)} ${s.unit || '元'}</strong></div>`).join('') + diffHtml;
 		  tooltip.hidden = false;
 		  tooltip.style.left = Math.max(0, Math.min(x(date) + 16, width - tooltip.offsetWidth)) + 'px';
-		  tooltip.style.top = Math.max(20, Math.min(...matches.map(s => y(s.point.amount))) - tooltip.offsetHeight - 16) + 'px';
+		  tooltip.style.top = Math.max(20, Math.min(...matches.map(s => pointY(s, s.point.amount))) - tooltip.offsetHeight - 16) + 'px';
 	  }		
-      series.forEach(s => {
-        element('path', { d: s.data.map((d, i) => `${i ? 'L' : 'M'} ${x(d.date)} ${y(d.amount)}`).join(' '), fill: 'none', stroke: s.color, 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+      chartSeries.forEach(s => {
+        element('path', { d: s.data.map((d, i) => `${i ? 'L' : 'M'} ${x(d.date)} ${pointY(s, d.amount)}`).join(' '), fill: 'none', stroke: s.color, 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
         s.data.forEach(d => {
-          element('circle', { cx: x(d.date), cy: y(d.amount), r: 4.5, fill: 'white', stroke: s.color, 'stroke-width': 2.5 });
-          const hit = element('circle', { cx: x(d.date), cy: y(d.amount), r: 11, fill: 'transparent', tabindex: 0, role: 'img', 'aria-label': `${s.name}，${d.date}，${money(d.amount)}元`, style: 'cursor:crosshair' });
+          element('circle', { cx: x(d.date), cy: pointY(s, d.amount), r: 4.5, fill: 'white', stroke: s.color, 'stroke-width': 2.5 });
+          const hit = element('circle', { cx: x(d.date), cy: pointY(s, d.amount), r: 11, fill: 'transparent', tabindex: 0, role: 'img', 'aria-label': `${s.name}，${d.date}，${formatValue(s, d.amount)}${s.unit || '元'}`, style: 'cursor:crosshair' });
           hit.addEventListener('focus', () => show(d.date));
           hit.addEventListener('blur', hide);
         });
