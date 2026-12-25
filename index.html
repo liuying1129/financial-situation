@@ -65,14 +65,14 @@
     <section class="panel" aria-label="资产与备用金趋势图">
       <div class="panel-head">
         <h2>金额走势</h2>
-        <div class="legend"><span><i class="dot" style="--color:#4f6bed"></i>资产</span><span><i class="dot" style="--color:#a855f7"></i>领退休金前的月份数</span><span><i class="dot" style="--color:#e76f51"></i>退休前每月可消费金额</span></div>
+        <div class="legend"><span><i class="dot" style="--color:#4f6bed"></i>资产</span><span><i class="dot" style="--color:#a855f7"></i>距退休月数</span><span><i class="dot" style="--color:#e76f51"></i>退休前每月可消费金额</span></div>
       </div>
       <div class="chart" id="chart">
         <div class="reserve-note" id="reserve-note"></div>
-        <svg id="plot" role="img" aria-label="资产、领退休金前的月份数与退休前每月可消费金额走势图"></svg>
+        <svg id="plot" role="img" aria-label="资产、距退休月数与退休前每月可消费金额走势图"></svg>
         <div class="tooltip" id="tooltip" hidden></div>
       </div>
-      <div class="footnote">左轴共用刻度：金额（万元）与领退休金前的月数，每月可消费金额以万元/月显示。退休前每月可消费金额＝资产÷剩余月份数，月份数为 0 时不绘制该消费金额数据点。将鼠标移至数据点或轻触图表可查看具体数值；键盘 Tab 可选中数据点。</div>
+      <div class="footnote">左轴共用刻度：金额（万元）与距退休月数，每月可消费金额以万元/月显示。退休前每月可消费金额＝资产÷剩余月份数，月份数为 0 时不绘制该消费金额数据点。将鼠标移至数据点或轻触图表可查看具体数值；键盘 Tab 可选中数据点。</div>
     </section>
   </main>
   <script>
@@ -112,7 +112,7 @@
       return Math.max(0, (2037 - year) * 12 + 12 - month);
     };
     const retirementSeries = {
-      name: '领退休金前的月份数', color: '#a855f7', unit: '月',
+      name: '距退休月数', color: '#a855f7', unit: '月',
       data: assets.map(d => ({ date: d.date, amount: monthsUntilRetirement(d.date) }))
     };
     const monthlySpendingSeries = {
@@ -169,7 +169,7 @@
       const y = amount => margin.top + innerHeight * (1 - amount / ceiling);
       const pointY = (s, value) => y(s.unit === '月' ? value * 10000 : value);
       label('金额（万元）', margin.left, 15);
-      label('领退休金前的月份数（月）', margin.left, 32, { fill: retirementSeries.color });
+      label('距退休月数', margin.left, 32, { fill: retirementSeries.color });
       for (let value = 0; value <= ceiling + step / 100; value += step) {
         element('line', { x1: margin.left, x2: width - margin.right, y1: y(value), y2: y(value), stroke: '#edf1f6', 'stroke-dasharray': value === 0 ? 'none' : '4 5' });
         label(Number((value / 10000).toFixed(4)).toLocaleString('zh-CN'), margin.left - 12, y(value) + 4, { 'text-anchor': 'end' });
