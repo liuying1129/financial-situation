@@ -32,7 +32,7 @@
     .records tbody tr:last-child td { border-bottom: 0; }
     .empty { color: #94a3b8; font-size: 14px; }
 
-    /* 新增：退休指标卡片 */
+    /* 退休指标卡片 */
     .metrics { background: white; border: 1px solid #e5eaf1; border-radius: 16px; padding: 20px 24px; margin-bottom: 24px; }
     .metrics-row { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid #eef2f6; font-size: 14px; }
     .metrics-row:last-child { border-bottom: 0; }
@@ -75,7 +75,7 @@
     <!-- 资产列表 + 备用金列表 -->
     <section class="summary" id="summary" aria-label="资产与备用金记录列表"></section>
 
-    <!-- 新增：退休指标卡片 -->
+    <!-- 退休指标卡片 -->
     <section class="metrics" id="metrics" aria-label="退休指标"></section>
 
     <section class="panel" aria-label="资产与备用金趋势图">
@@ -90,7 +90,7 @@
         <svg id="plot" role="img" aria-label="资产与备用金走势图"></svg>
         <div class="tooltip" id="tooltip" hidden></div>
       </div>
-      <div class="footnote">退休前月均可用额＝最新资产÷距退休月数。键盘 Tab 可移动选中数据点。</div>
+      <div class="footnote">键盘 Tab 可移动选中数据点。</div>
     </section>
   </main>
 
@@ -128,7 +128,7 @@
 
     // 资产和备用金都作为 series，用于生成列表和曲线
     const assetSeries = { name: '资产', color: '#4f6bed', data: assets };
-    const reserveSeries = { name: '备用金', listName: '备用金', color: '#14b8a6', data: reservesJ };
+    const reserveSeries = { name: '备用金', listName: '备用金(资产-退休前开支)', color: '#14b8a6', data: reservesJ };
     const series = [assetSeries, reserveSeries];
 
     const timestamp = date => Date.parse(date + 'T00:00:00Z');
@@ -178,7 +178,7 @@
       </article>`;
     }).join('');
 
-    // 新增：退休指标卡片
+    // 退休指标卡片
     const today = (() => {
       const d = new Date();
       const year = d.getFullYear();
@@ -200,9 +200,9 @@
       : 0;
 
     document.getElementById('metrics').innerHTML = `
-      <div class="metrics-row"><span>距退休月数：</span><strong>${monthsLabel}</strong></div>
-      <div class="metrics-row"><span>退休前开支：</span><strong>${RETIREMENT_EXPENSE} 元</strong></div>
-      <div class="metrics-row"><span>退休前月均可用额：</span><strong>${monthlyAverage.toFixed(1)} 元</strong></div>
+      <div class="metrics-row"><span>距退休月数</span><strong>${monthsLabel}</strong></div>
+      <div class="metrics-row"><span>退休前开支</span><strong>${RETIREMENT_EXPENSE} 元</strong></div>
+      <div class="metrics-row"><span>退休前月均可用额(最新资产÷距退休月数)</span><strong>${monthlyAverage.toFixed(1)} 元</strong></div>
     `;
 
     function element(tag, attrs, parent = svg) {
