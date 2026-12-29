@@ -202,7 +202,7 @@
     document.getElementById('metrics').innerHTML = `
       <div class="metrics-row"><span>距退休月数</span><strong>${monthsLabel}</strong></div>
       <div class="metrics-row"><span>退休前开支</span><strong>${RETIREMENT_EXPENSE} 元</strong></div>
-      <div class="metrics-row"><span>退休前月均可用额(最新资产÷距退休月数)</span><strong>${monthlyAverage.toFixed(1)} 元</strong></div>
+      <div class="metrics-row"><span>退休前月均可用额(最新资产÷距退休月数)</span><strong>${Math.floor(monthlyAverage)} 元</strong></div>
     `;
 
     function element(tag, attrs, parent = svg) {
